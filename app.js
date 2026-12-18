@@ -1,0 +1,190 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  kids.forEach((c) => n.append(c));
+  return n;
+};
+const state = { cfg: null, lang: localStorage.getItem("lang") || "en", tab: "check", sel: new Set(), age: "adult", village: null, ref: null };
+const T = (k) => state.cfg.ui[k][state.lang];
+
+async function getJSON(url, opts) {
+  const r = await fetch(url, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error("request failed"), { body, status: r.status });
+  return body;
+}
+const post = (url, data) => getJSON(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+function speak(text, lang) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = state.cfg.speech[lang];
+  speechSynthesis.speak(u);
+}
+const listenBtn = (text, lang) => el("button", { class: "btn", type: "button", text: "🔊 " + T("listen"), onclick: () => speak(text, lang) });
+
+const TABS = ["check", "talk", "nearby", "aid", "book"];
+
+function renderStatic() {
+  document.documentElement.lang = state.lang;
+  document.title = T("app_title");
+  $("title").textContent = T("app_title");
+  $("tagline").textContent = T("tagline");
+  $("sos-label").textContent = "⚠ " + T("emergency");
+  $("sos-call").textContent = "📞 " + T("call_108");
+  $("disclaimer").textContent = T("disclaimer");
+  $("h-who").textContent = T("who");
+  $("h-symptoms").textContent = T("select_symptoms");
+  $("l-pregnant").textContent = T("pregnant");
+  $("l-days").textContent = T("days");
+  $("go").textContent = T("get_advice");
+  $("phrase-hint").textContent = T("phrase_hint");
+  $("l-village").textContent = T("village");
+  $("gps").textContent = "📍 " + T("use_gps");
+  $("h-numbers").textContent = T("emergency");
+  $("b-name").textContent = T("name");
+  $("b-phone").textContent = T("phone");
+  $("b-village").textContent = T("village");
+  $("b-reason").textContent = T("reason");
+  $("b-slot").textContent = T("slot");
+  $("b-submit").textContent = T("submit");
+  const slot = document.querySelector("#book-form select[name=slot]");
+  slot.options[0].textContent = T("slot_morning");
+  slot.options[1].textContent = T("slot_afternoon");
+
+  $("langs").replaceChildren(...Object.entries(state.cfg.langs).map(([code, name]) =>
+    el("button", { type: "button", text: name, "aria-pressed": String(code === state.lang), lang: code, onclick: () => setLang(code) })));
+  $("tabs").replaceChildren(...TABS.map((t) =>
+    el("button", { type: "button", role: "tab", text: T("tab_" + (t === "check" ? "check" : t)), "aria-selected": String(t === state.tab), onclick: () => setTab(t) })));
+
+  const ages = [["infant", "age_infant"], ["child", "age_child"], ["adult", "age_adult"], ["elder", "age_elder"]];
+  $("ages").replaceChildren(...ages.map(([id, k]) => el("button", { type: "button", class: "seg", text: T(k), "aria-pressed": String(state.age === id), onclick: () => { state.age = id; renderStatic(); } })));
+  $("symptoms").replaceChildren(...state.cfg.symptoms.map((s) =>
+    el("button", { type: "button", class: "seg" + (s.red ? " red" : ""), text: s.t[state.lang], "aria-pressed": String(state.sel.has(s.id)),
+      onclick: (e) => { state.sel.has(s.id) ? state.sel.delete(s.id) : state.sel.add(s.id); e.currentTarget.setAttribute("aria-pressed", String(state.sel.has(s.id))); } })));
+
+  renderPhrases(); renderAid(); renderNumbers(); renderVillages();
+  if (state.lastResult) showResult(state.lastResult);
+  if (state.coords) loadFacilities();
+  if (state.ref) $("book-ok").textContent = T("booked") + " " + state.ref;
+}
+
+function renderVillages() {
+  for (const sel of [$("village"), $("b-village-sel")]) {
+    const cur = sel.value;
+    sel.replaceChildren(...state.cfg.villages.map((v) => el("option", { value: v.id, text: v.name })));
+    if (cur) sel.value = cur;
+  }
+}
+
+function renderPhrases() {
+  const from = $("from"), to = $("to");
+  if (!from.options.length) {
+    for (const s of [from, to]) s.replaceChildren(...Object.entries(state.cfg.langs).map(([c, n]) => el("option", { value: c, text: n })));
+    from.value = "en"; to.value = state.lang === "en" ? "hi" : state.lang;
+    from.onchange = to.onchange = renderPhrases;
+  }
+  $("phrases").replaceChildren(...state.cfg.phrases.map((p) => el("li", {},
+    el("div", { class: "a", lang: from.value, text: p[from.value] }),
+    el("div", { class: "b", lang: to.value, text: p[to.value] }),
+    listenBtn(p[to.value], to.value))));
+}
+
+function renderAid() {
+  $("aid").replaceChildren(...state.cfg.first_aid.map((g) => el("article", { class: "aid" },
+    el("h3", { text: g.title[state.lang] }),
+    el("ol", {}, ...g.steps[state.lang].map((s) => el("li", { text: s }))),
+    listenBtn(g.title[state.lang] + ". " + g.steps[state.lang].join(" "), state.lang))));
+}
+
+function renderNumbers() {
+  $("numbers").replaceChildren(...state.cfg.numbers.map((n) => el("a", { class: "btn", href: "tel:" + n.number, text: n.number + " · " + n.label[state.lang] })));
+}
+
+function showResult(r) {
+  state.lastResult = r;
+  const box = $("result");
+  box.hidden = false;
+  box.className = "result " + r.level;
+  const kids = [el("h3", { text: r.headline })];
+  if (r.condition) kids.push(el("div", { class: "tag", text: T("likely") + ": " + r.condition }));
+  kids.push(el("p", { text: r.advice }));
+  if (r.extras.length) kids.push(el("ul", {}, ...r.extras.map((x) => el("li", { text: x }))));
+  const speech = [r.headline, r.advice, ...r.extras].join(". ");
+  kids.push(listenBtn(speech, state.lang));
+  if (r.level === "emergency") kids.push(" ", el("a", { class: "btn danger", href: "tel:108", text: "📞 108" }));
+  box.replaceChildren(...kids);
+  if (r.level === "emergency") box.scrollIntoView({ block: "center" });
+}
+
+async function loadFacilities() {
+  const { lat, lon } = state.coords;
+  try {
+    const res = await getJSON(`/api/facilities?lat=${lat}&lon=${lon}&lang=${state.lang}`);
+    $("facilities").replaceChildren(...res.facilities.map((f) => el("li", {},
+      el("div", { class: "k", text: f.kind_label }),
+      el("div", { class: "n", text: f.name }),
+      el("div", { text: `${f.km} ${T("km_away")} · ${f.hours}` + (f.beds ? ` · ${f.beds} ${T("beds")}` : "") }),
+      el("a", { class: "btn", href: "tel:" + f.phone.replace(/[^\d+]/g, ""), text: "📞 " + f.phone }))));
+  } catch { $("facilities").replaceChildren(el("li", { text: "—" })); }
+}
+
+function setVillage() {
+  const v = state.cfg.villages.find((x) => x.id === $("village").value);
+  state.coords = { lat: v.lat, lon: v.lon };
+  loadFacilities();
+}
+
+function setTab(t) {
+  state.tab = t;
+  for (const id of TABS) $("tab-" + id).hidden = id !== t;
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", String(TABS[i] === t)));
+  if (t === "nearby" && !state.coords) setVillage();
+}
+
+function setLang(l) {
+  state.lang = l;
+  try { localStorage.setItem("lang", l); } catch {}
+  state.lastResult = null; $("result").hidden = true;
+  const to = $("to"); if (to.options.length) to.value = l === "en" ? "hi" : l;
+  renderStatic();
+}
+
+async function init() {
+  state.cfg = await getJSON("/api/config");
+  if (!state.cfg.langs[state.lang]) state.lang = "en";
+  renderStatic();
+  $("village").addEventListener("change", setVillage);
+  $("gps").addEventListener("click", () => {
+    navigator.geolocation?.getCurrentPosition((p) => { state.coords = { lat: p.coords.latitude, lon: p.coords.longitude }; loadFacilities(); }, () => {});
+  });
+  $("go").addEventListener("click", async () => {
+    $("check-error").textContent = "";
+    if (!state.sel.size) { $("check-error").textContent = T("pick_one"); return; }
+    try {
+      const r = await post("/api/triage", { symptoms: [...state.sel], age: state.age, pregnant: $("pregnant").checked, days: $("days").value || 0, lang: state.lang });
+      state.lastResult = null; showResult(r);
+    } catch { $("check-error").textContent = T("form_error"); }
+  });
+  $("book-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target; $("book-error").textContent = ""; $("book-ok").textContent = "";
+    f.querySelectorAll("[aria-invalid]").forEach((n) => n.removeAttribute("aria-invalid"));
+    const d = Object.fromEntries(new FormData(f)); d.lang = state.lang;
+    try {
+      const r = await post("/api/appointments", d);
+      state.ref = r.ref; $("book-ok").textContent = T("booked") + " " + r.ref; f.reset();
+    } catch (err) {
+      $("book-error").textContent = T("form_error");
+      Object.keys(err.body?.errors || {}).forEach((k) => f.elements[k]?.setAttribute("aria-invalid", "true"));
+    }
+  });
+}
+init();

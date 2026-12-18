@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gramin Swasthya Sahayak</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title"></h1>
+    <p id="tagline"></p>
+  </div>
+  <div class="langs" id="langs" role="group" aria-label="Language"></div>
+</header>
+<div class="sos">
+  <strong id="sos-label"></strong>
+  <a class="btn danger" href="tel:108" id="sos-call"></a>
+</div>
+<nav id="tabs" role="tablist"></nav>
+<main>
+  <section id="tab-check" role="tabpanel">
+    <h2 id="h-who"></h2>
+    <div class="row" id="ages"></div>
+    <label class="chk"><input type="checkbox" id="pregnant"> <span id="l-pregnant"></span></label>
+    <h2 id="h-symptoms"></h2>
+    <div class="chips" id="symptoms"></div>
+    <label class="field"><span id="l-days"></span>
+      <input type="number" id="days" min="0" max="365" value="1" inputmode="numeric"></label>
+    <button class="btn primary" id="go"></button>
+    <p class="error" id="check-error" role="alert"></p>
+    <div id="result" class="result" hidden aria-live="polite"></div>
+  </section>
+  <section id="tab-talk" role="tabpanel" hidden>
+    <p class="hint" id="phrase-hint"></p>
+    <div class="row"><label class="field inline"><span>From</span><select id="from"></select></label>
+      <label class="field inline"><span>To</span><select id="to"></select></label></div>
+    <ul class="phrases" id="phrases"></ul>
+  </section>
+  <section id="tab-nearby" role="tabpanel" hidden>
+    <div class="row">
+      <label class="field inline"><span id="l-village"></span><select id="village"></select></label>
+      <button class="btn" id="gps"></button>
+    </div>
+    <p class="hint">Sample data for a demo block — replace with the real district registry.</p>
+    <ul class="cards" id="facilities"></ul>
+    <h2 id="h-numbers"></h2>
+    <div class="row" id="numbers"></div>
+  </section>
+  <section id="tab-aid" role="tabpanel" hidden><div id="aid"></div></section>
+  <section id="tab-book" role="tabpanel" hidden>
+    <form id="book-form" novalidate>
+      <label class="field"><span id="b-name"></span><input name="name" autocomplete="name" maxlength="80"></label>
+      <label class="field"><span id="b-phone"></span><input name="phone" inputmode="numeric" autocomplete="tel" maxlength="14"></label>
+      <label class="field"><span id="b-village"></span><select name="village" id="b-village-sel"></select></label>
+      <label class="field"><span id="b-reason"></span><textarea name="reason" rows="3" maxlength="500"></textarea></label>
+      <label class="field"><span id="b-slot"></span><select name="slot"><option value="morning"></option><option value="afternoon"></option></select></label>
+      <button class="btn primary" type="submit" id="b-submit"></button>
+      <p class="error" id="book-error" role="alert"></p>
+      <p class="ok" id="book-ok" role="status"></p>
+    </form>
+  </section>
+</main>
+<footer id="disclaimer"></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
