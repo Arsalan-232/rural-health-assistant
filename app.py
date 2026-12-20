@@ -48,7 +48,8 @@ def create_app(db_path=None):
     def config():
         return jsonify(langs=data.LANGS, speech=data.SPEECH_CODES, ui=data.UI, symptoms=data.SYMPTOMS,
                        phrases=data.PHRASES, first_aid=data.FIRST_AID, numbers=data.EMERGENCY_NUMBERS,
-                       villages=data.VILLAGES, kinds=data.KIND_LABEL)
+                       villages=data.VILLAGES, kinds=data.KIND_LABEL,
+                       facilitiesConfigured=bool(data.FACILITIES))
 
     @app.post("/api/triage")
     def triage_api():
