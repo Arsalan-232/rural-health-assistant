@@ -46,7 +46,6 @@ function renderStatic() {
   $("l-days").textContent = T("days");
   $("go").textContent = T("get_advice");
   $("phrase-hint").textContent = T("phrase_hint");
-  $("l-village").textContent = T("village");
   $("gps").textContent = "📍 " + T("use_gps");
   $("h-numbers").textContent = T("emergency");
   $("b-name").textContent = T("name");
@@ -219,8 +218,7 @@ function setTab(t) {
   state.tab = t;
   for (const id of TABS) $("tab-" + id).hidden = id !== t;
   document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", String(TABS[i] === t)));
-  if (t === "nearby" && !state.coords && state.cfg.villages.length) setVillage();
-  else if (t === "nearby" && !state.coords) {
+  if (t === "nearby" && !state.coords) {
     $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Tap Use my location to search for nearby health places." }));
   }
 }
