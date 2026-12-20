@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gramin Swasthya Sahayak</title>
-<link rel="stylesheet" href="/static/style.css?v=9">
+<link rel="stylesheet" href="/static/style.css?v=10">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -67,7 +67,7 @@
   </section>
   <section id="tab-aid" role="tabpanel" hidden><div id="aid"></div></section>
   <section id="tab-book" role="tabpanel" hidden>
-    <p class="hint error" id="booking-disabled" role="status"></p>
+    <p class="hint error" id="booking-disabled" role="status">Demo only: this form stores the details in the app database. It does not contact a doctor, send a message or book an appointment. Do not submit real patient or emergency information.</p>
     <form id="book-form" novalidate>
       <label class="field"><span id="b-name"></span><input name="name" autocomplete="name" maxlength="80"></label>
       <label class="field"><span id="b-phone"></span><input name="phone" inputmode="numeric" autocomplete="tel" maxlength="14"></label>
@@ -82,6 +82,6 @@
 </main>
 <footer id="disclaimer"></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/static/app.js?v=9"></script>
+<script src="/static/app.js?v=10"></script>
 </body>
 </html>
