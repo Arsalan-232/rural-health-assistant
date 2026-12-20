@@ -134,20 +134,26 @@ function showResult(r) {
 
 async function loadFacilities() {
   const { lat, lon } = state.coords;
+  $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Searching community-mapped facilities within 20 km…" }));
   try {
     const res = await getJSON(`/api/facilities?lat=${lat}&lon=${lon}&lang=${state.lang}`);
     if (!res.facilities.length) {
-      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: T("facilities_unavailable") }));
+      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "No mapped health places were found within 20 km. This does not mean no clinic exists nearby. Check the official directories below or contact your district health office." }));
       return;
     }
-    $("facilities").replaceChildren(...res.facilities.map((f) => el("li", {},
-      el("div", { class: "k", text: f.kind_label }),
-      el("div", { class: "n", text: f.name }),
-      el("div", { text: `${f.km} ${T("km_away")} · ${f.hours}` + (f.beds ? ` · ${f.beds} ${T("beds")}` : "") }),
-      el("a", { class: "btn", href: "tel:" + f.phone.replace(/[^\d+]/g, ""), text: "📞 " + f.phone }))));
-  } catch { $("facilities").replaceChildren(el("li", { text: "—" })); }
+    $("facilities").replaceChildren(
+      el("li", { class: "hint", text: res.notice || "Community-mapped results; verify before travelling." }),
+      ...res.facilities.map((f) => el("li", {},
+        el("div", { class: "k", text: f.kind_label }),
+        el("div", { class: "n", text: f.name }),
+        el("div", { text: `${f.km} ${T("km_away")}${f.address ? " · " + f.address : ""}` }),
+        el("a", { class: "btn", href: f.map_url, target: "_blank", rel: "noopener", text: "View map / details" })
+      ))
+    );
+  } catch (err) {
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: err.status === 503 ? "The community map service is temporarily unavailable. Please try again later or use the official directories below." : "Could not search nearby facilities. Check your internet connection and try again." }));
+  }
 }
-
 function setVillage() {
   const v = state.cfg.villages.find((x) => x.id === $("village").value);
   state.coords = { lat: v.lat, lon: v.lon };
@@ -159,8 +165,8 @@ function setTab(t) {
   for (const id of TABS) $("tab-" + id).hidden = id !== t;
   document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", String(TABS[i] === t)));
   if (t === "nearby" && !state.coords && state.cfg.villages.length) setVillage();
-  else if (t === "nearby" && !state.cfg.facilitiesConfigured) {
-    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: T("facilities_unavailable") }));
+  else if (t === "nearby" && !state.coords) {
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Tap Use my location to search for nearby health places." }));
   }
 }
 
@@ -178,7 +184,12 @@ async function init() {
   renderStatic();
   $("village").addEventListener("change", setVillage);
   $("gps").addEventListener("click", () => {
-    navigator.geolocation?.getCurrentPosition((p) => { state.coords = { lat: p.coords.latitude, lon: p.coords.longitude }; loadFacilities(); }, () => {});
+    if (!navigator.geolocation) { $("facilities").textContent = "Location is not supported by this browser."; return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => { state.coords = { lat: p.coords.latitude, lon: p.coords.longitude }; loadFacilities(); },
+      () => { $("facilities").textContent = "Location permission was not granted. Use the official directories below to search by state and district."; },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+    );
   });
   $("go").addEventListener("click", async () => {
     $("check-error").textContent = "";
