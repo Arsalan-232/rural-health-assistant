@@ -72,6 +72,9 @@ function renderStatic() {
 
   renderPhrases(); renderAid(); renderNumbers(); renderVillages();
   const bookingActive = state.cfg.villages.length > 0;
+  $("village-picker").hidden = !bookingActive;
+  $("village-note").hidden = bookingActive;
+  $("b-village-field").hidden = !bookingActive;
   $("booking-disabled").textContent = bookingActive ? "" : T("booking_unavailable");
   $("book-form").querySelectorAll("input, select, textarea, button").forEach((field) => {
     field.disabled = !bookingActive;
@@ -180,6 +183,9 @@ function showFacilityMap(lat, lon, facilities) {
 async function loadFacilities() {
   const { lat, lon } = state.coords;
   $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Searching nearby hospitals and health facilities…" }));
+  // Render the user's location immediately, so a slow/unavailable directory
+  // does not leave an empty map.
+  showFacilityMap(lat, lon, []);
   try {
     const res = await getJSON(`/api/facilities?lat=${lat}&lon=${lon}&lang=${state.lang}`);
     showFacilityMap(lat, lon, res.facilities);
@@ -206,7 +212,8 @@ async function loadFacilities() {
       })
     );
   } catch (err) {
-    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: err.status === 503 ? "The nearby map service is temporarily unavailable. Please try again later or use the official directories below." : "Could not search nearby facilities. Check your internet connection and try again." }));
+    showFacilityMap(lat, lon, []);
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: err.status === 503 ? "Your location is shown on the map, but the nearby facility directory did not respond. Please retry or use the official directories below." : "Your location is shown on the map, but nearby facilities could not be loaded. Check your internet connection and retry." }));
   }
 }
 function setVillage() {
@@ -239,11 +246,22 @@ async function init() {
   renderStatic();
   $("village").addEventListener("change", setVillage);
   $("gps").addEventListener("click", () => {
-    if (!navigator.geolocation) { $("facilities").textContent = "Location is not supported by this browser."; return; }
+    if (!navigator.geolocation) {
+      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "This browser does not support location. Open this page in a modern browser over HTTPS, or use the official directories below." }));
+      return;
+    }
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Requesting your location permission…" }));
     navigator.geolocation.getCurrentPosition(
       (p) => { state.coords = { lat: p.coords.latitude, lon: p.coords.longitude }; loadFacilities(); },
-      () => { $("facilities").textContent = "Location permission was not granted. Use the official directories below to search by state and district."; },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+      (err) => {
+        const msg = err.code === 1
+          ? "Location permission was denied. Allow location access for this site in your browser settings, then tap Use my location again."
+          : err.code === 2
+            ? "Your device could not determine your location. Turn on device location/GPS and try again."
+            : "Location request timed out. Check that device location is on and try again.";
+        $("facilities").replaceChildren(el("li", { class: "facility-empty", text: msg }));
+      },
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 }
     );
   });
   $("go").addEventListener("click", async () => {
