@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gramin Swasthya Sahayak</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
 <header>
@@ -43,13 +43,14 @@
       <label class="field inline"><span id="l-village"></span><select id="village"></select></label>
       <button class="btn" id="gps"></button>
     </div>
-    <p class="hint">Sample data for a demo block — replace with the real district registry.</p>
+  
     <ul class="cards" id="facilities"></ul>
     <h2 id="h-numbers"></h2>
     <div class="row" id="numbers"></div>
   </section>
   <section id="tab-aid" role="tabpanel" hidden><div id="aid"></div></section>
   <section id="tab-book" role="tabpanel" hidden>
+    <p class="hint error" id="booking-disabled" role="status"></p>
     <form id="book-form" novalidate>
       <label class="field"><span id="b-name"></span><input name="name" autocomplete="name" maxlength="80"></label>
       <label class="field"><span id="b-phone"></span><input name="phone" inputmode="numeric" autocomplete="tel" maxlength="14"></label>
@@ -63,6 +64,6 @@
   </section>
 </main>
 <footer id="disclaimer"></footer>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>
