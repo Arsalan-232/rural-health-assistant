@@ -3,6 +3,8 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
+import time
 from flask import Flask, jsonify, render_template, request, g, abort
 
 import data
@@ -10,6 +12,13 @@ from triage import triage, nearest
 
 DB_PATH = os.environ.get("RHA_DB", os.path.join(os.path.dirname(__file__), "appointments.db"))
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+
+# Per-worker caches reduce load on public community services.
+_GEOCODE_LOCK = threading.Lock()
+_GEOCODE_CACHE = {}
+_GEOCODE_LAST = [0.0]
+_FACILITY_LOCK = threading.Lock()
+_FACILITY_CACHE = {}
 
 
 def create_app(db_path=None):
@@ -76,33 +85,40 @@ def create_app(db_path=None):
 
     @app.get("/api/geocode")
     def geocode():
-        """Resolve a patient-entered Indian village/town/district to map coordinates."""
+        """Resolve a patient-entered Indian place with a cache and Nominatim rate limit."""
         import json
+        import urllib.error
         import urllib.parse
         import urllib.request
+
         place = str(request.args.get("q", "")).strip()
         if not 3 <= len(place) <= 160:
             return jsonify(error="Enter at least 3 characters for village, district or state."), 400
-        params = urllib.parse.urlencode({
-            "q": place + ", India", "format": "jsonv2", "limit": 1,
-            "addressdetails": 1, "countrycodes": "in"
-        })
-        req = urllib.request.Request(
-            "https://nominatim.openstreetmap.org/search?" + params,
-            headers={"User-Agent": "GraminSwasthyaSahayak/1.0 (rural healthcare location search)",
-                     "Accept-Language": "en"}
-        )
+        cache_key = place.casefold()
+        now = time.time()
+        with _GEOCODE_LOCK:
+            cached = _GEOCODE_CACHE.get(cache_key)
+            if cached and now - cached[0] < 86400:
+                return jsonify(cached[1])
+            wait = max(0.0, 1.1 - (now - _GEOCODE_LAST[0]))
+            if wait:
+                time.sleep(wait)
+            _GEOCODE_LAST[0] = time.time()
+
+        params = urllib.parse.urlencode({"q": place + ", India", "format": "jsonv2", "limit": 1, "addressdetails": 1, "countrycodes": "in"})
+        req = urllib.request.Request("https://nominatim.openstreetmap.org/search?" + params, headers={"User-Agent": "GraminSwasthyaSahayak/1.0 (public-interest rural healthcare discovery)", "Accept-Language": "en"})
         try:
             with urllib.request.urlopen(req, timeout=15) as response:
                 results = json.loads(response.read().decode("utf-8"))
-        except Exception:
+        except (urllib.error.URLError, TimeoutError, ValueError):
             return jsonify(error="Place search is temporarily unavailable. Try GPS or enter a more specific village and district."), 503
         if not results:
             return jsonify(error="Place not found. Add the district and state, or use GPS."), 404
         item = results[0]
-        return jsonify(lat=float(item["lat"]), lon=float(item["lon"]),
-                       label=str(item.get("display_name", place))[:300],
-                       source="OpenStreetMap Nominatim geocoding")
+        result = {"lat": float(item["lat"]), "lon": float(item["lon"]), "label": str(item.get("display_name", place))[:300], "source": "OpenStreetMap Nominatim geocoding"}
+        with _GEOCODE_LOCK:
+            _GEOCODE_CACHE[cache_key] = (time.time(), result)
+        return jsonify(result)
 
     @app.get("/api/facilities")
     def facilities():
@@ -116,8 +132,14 @@ def create_app(db_path=None):
             lat, lon = float(request.args["lat"]), float(request.args["lon"])
         except (KeyError, ValueError):
             return jsonify(error="lat and lon required"), 400
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
             return jsonify(error="out of range"), 400
+
+        cache_key = (round(lat, 3), round(lon, 3))
+        with _FACILITY_LOCK:
+            cached = _FACILITY_CACHE.get(cache_key)
+            if cached and time.time() - cached[0] < 300:
+                return jsonify(cached[1])
 
         query = f"""[out:json][timeout:20];
 (
@@ -193,12 +215,15 @@ out center tags;"""
                 "lat": float(item_lat), "lon": float(item_lon)
             })
         found.sort(key=lambda x: x["km"])
-        return jsonify(
-            facilities=found[:30],
-            source="OpenStreetMap community-contributed data",
-            radius_km=20,
-            notice="Map listings may be incomplete, outdated or incorrectly classified. They are not government-verified; call or check with the district health office before travelling."
-        )
+        result = {
+            "facilities": found[:30],
+            "source": "OpenStreetMap community-contributed data",
+            "radius_km": 20,
+            "notice": "Map listings may be incomplete, outdated or incorrectly classified. They are not government-verified; call or check with the district health office before travelling."
+        }
+        with _FACILITY_LOCK:
+            _FACILITY_CACHE[cache_key] = (time.time(), result)
+        return jsonify(result)
 
     @app.post("/api/appointments")
     def book():
