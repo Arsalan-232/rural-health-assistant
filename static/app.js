@@ -165,7 +165,7 @@ function showFacilityMap(lat, lon, facilities) {
     if (f.phone) {
       popup.append(document.createElement("br"));
       const phone = document.createElement("a");
-      phone.href = "tel:" + f.phone.replace(/[^+\\d]/g, "");
+      phone.href = "tel:" + f.phone.replace(/[^+\d]/g, "");
       phone.textContent = "Call " + f.phone;
       popup.append(phone);
     }
@@ -196,9 +196,9 @@ async function loadFacilities() {
           el("div", { class: "facility-meta", text: `${f.km} ${T("km_away")}${f.address ? " · " + f.address : ""}` })
         );
         const contacts = el("div", { class: "facility-contact" });
-        if (f.phone) contacts.append(el("a", { class: "btn", href: "tel:" + f.phone.replace(/[^+\\d]/g, ""), text: "📞 " + f.phone }));
+        if (f.phone) contacts.append(el("a", { class: "btn", href: "tel:" + f.phone.replace(/[^+\d]/g, ""), text: "📞 " + f.phone }));
         else contacts.append(el("span", { class: "facility-meta", text: "No phone number listed in map data" }));
-        if (f.website && /^https?:\\/\\//i.test(f.website)) contacts.append(el("a", { class: "btn", href: f.website, target: "_blank", rel: "noopener", text: "Website" }));
+        if (f.website && (f.website.startsWith("https://") || f.website.startsWith("http://"))) contacts.append(el("a", { class: "btn", href: f.website, target: "_blank", rel: "noopener", text: "Website" }));
         if (f.opening_hours) contacts.append(el("div", { class: "facility-meta", text: "Hours listed: " + f.opening_hours }));
         contacts.append(el("a", { class: "btn", href: f.map_url, target: "_blank", rel: "noopener", text: "Open map" }));
         card.append(contacts);
