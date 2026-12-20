@@ -70,15 +70,8 @@ function renderStatic() {
     el("button", { type: "button", class: "seg" + (s.red ? " red" : ""), text: s.t[state.lang], "aria-pressed": String(state.sel.has(s.id)),
       onclick: (e) => { state.sel.has(s.id) ? state.sel.delete(s.id) : state.sel.add(s.id); e.currentTarget.setAttribute("aria-pressed", String(state.sel.has(s.id))); } })));
 
-  renderPhrases(); renderAid(); renderNumbers(); renderVillages();
-  const bookingActive = state.cfg.villages.length > 0;
-  $("village-picker").hidden = !bookingActive;
-  $("village-note").hidden = bookingActive;
-  $("b-village-field").hidden = !bookingActive;
-  $("booking-disabled").textContent = bookingActive ? "" : T("booking_unavailable");
-  $("book-form").querySelectorAll("input, select, textarea, button").forEach((field) => {
-    field.disabled = !bookingActive;
-  });
+  renderPhrases(); renderAid(); renderNumbers();
+  $("booking-disabled").textContent = "";
   if (state.lastResult) showResult(state.lastResult);
   if (state.coords) loadFacilities();
   if (state.ref) $("book-ok").textContent = T("booked") + " " + state.ref;
@@ -244,7 +237,6 @@ async function init() {
   state.cfg = await getJSON("/api/config");
   if (!state.cfg.langs[state.lang]) state.lang = "en";
   renderStatic();
-  $("village").addEventListener("change", setVillage);
   $("gps").addEventListener("click", () => {
     if (!navigator.geolocation) {
       $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "This browser does not support location. Open this page in a modern browser over HTTPS, or use the official directories below." }));
