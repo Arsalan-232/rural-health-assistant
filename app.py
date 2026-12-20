@@ -183,7 +183,7 @@ out center tags;"""
         if not 2 <= len(name) <= 80: errors["name"] = "invalid"
         if not PHONE_RE.match(phone): errors["phone"] = "invalid"
         if not 3 <= len(reason) <= 500: errors["reason"] = "invalid"
-        if village not in {v["id"] for v in data.VILLAGES}: errors["village"] = "invalid"
+        if not 2 <= len(village) <= 160: errors["village"] = "invalid"
         if lang not in data.LANGS: errors["lang"] = "invalid"
         if slot not in ("morning", "afternoon"): errors["slot"] = "invalid"
         if errors:
