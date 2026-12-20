@@ -79,7 +79,10 @@ function renderStatic() {
 function renderVillages() {
   for (const sel of [$("village"), $("b-village-sel")]) {
     const cur = sel.value;
-    sel.replaceChildren(...state.cfg.villages.map((v) => el("option", { value: v.id, text: v.name })));
+    const options = state.cfg.villages.length
+      ? state.cfg.villages.map((v) => el("option", { value: v.id, text: v.name }))
+      : [el("option", { value: "", text: T("village_unavailable") })];
+    sel.replaceChildren(...options);
     if (cur) sel.value = cur;
   }
 }
@@ -128,6 +131,10 @@ async function loadFacilities() {
   const { lat, lon } = state.coords;
   try {
     const res = await getJSON(`/api/facilities?lat=${lat}&lon=${lon}&lang=${state.lang}`);
+    if (!res.facilities.length) {
+      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: T("facilities_unavailable") }));
+      return;
+    }
     $("facilities").replaceChildren(...res.facilities.map((f) => el("li", {},
       el("div", { class: "k", text: f.kind_label }),
       el("div", { class: "n", text: f.name }),
@@ -146,7 +153,10 @@ function setTab(t) {
   state.tab = t;
   for (const id of TABS) $("tab-" + id).hidden = id !== t;
   document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", String(TABS[i] === t)));
-  if (t === "nearby" && !state.coords) setVillage();
+  if (t === "nearby" && !state.coords && state.cfg.villages.length) setVillage();
+  else if (t === "nearby" && !state.cfg.facilitiesConfigured) {
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: T("facilities_unavailable") }));
+  }
 }
 
 function setLang(l) {
