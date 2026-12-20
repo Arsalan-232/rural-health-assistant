@@ -76,19 +76,81 @@ def create_app(db_path=None):
 
     @app.get("/api/facilities")
     def facilities():
+        """Find nearby community-mapped health places; these are not government-verified."""
+        import json
+        import math
+        import urllib.error
+        import urllib.request
+
         try:
             lat, lon = float(request.args["lat"]), float(request.args["lon"])
         except (KeyError, ValueError):
             return jsonify(error="lat and lon required"), 400
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             return jsonify(error="out of range"), 400
-        lang = request.args.get("lang", "en")
-        if lang not in data.LANGS:
-            lang = "en"
-        rows = nearest(lat, lon)
-        for r in rows:
-            r["kind_label"] = data.KIND_LABEL[r["kind"]][lang]
-        return jsonify(facilities=rows, sample_data=False, source="No facility records loaded; use official directories linked in Nearby Care.")
+
+        query = f"""[out:json][timeout:20];
+(
+  nwr(around:20000,{lat},{lon})["amenity"~"hospital|clinic|doctors|health_post"];
+  nwr(around:20000,{lat},{lon})["healthcare"];
+);
+out center tags;"""
+        req = urllib.request.Request(
+            "https://overpass-api.de/api/interpreter",
+            data=query.encode("utf-8"),
+            headers={"Content-Type": "application/x-www-form-urlencoded",
+                     "User-Agent": "GraminSwasthyaSahayak/1.0 (public-interest facility discovery)"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            return jsonify(error="Nearby map service is temporarily unavailable",
+                           facilities=[], source="OpenStreetMap community map"), 503
+
+        def distance_km(a, b):
+            rad = math.pi / 180
+            dlat, dlon = (b[0] - a[0]) * rad, (b[1] - a[1]) * rad
+            x = math.sin(dlat / 2) ** 2 + math.cos(a[0] * rad) * math.cos(b[0] * rad) * math.sin(dlon / 2) ** 2
+            return 6371 * 2 * math.atan2(math.sqrt(x), math.sqrt(1 - x))
+
+        found = []
+        for item in payload.get("elements", []):
+            tags = item.get("tags", {})
+            name = tags.get("name") or tags.get("name:en") or tags.get("operator")
+            if not name:
+                continue
+            center = item.get("center", {})
+            item_lat = item.get("lat", center.get("lat"))
+            item_lon = item.get("lon", center.get("lon"))
+            if item_lat is None or item_lon is None:
+                continue
+            amenity = tags.get("amenity", "")
+            healthcare = tags.get("healthcare", "")
+            raw_kind = healthcare or amenity or "health facility"
+            if "hospital" in raw_kind:
+                kind = "Hospital"
+            elif "health_centre" in raw_kind or "health_center" in raw_kind or "health_post" in raw_kind:
+                kind = "Health centre"
+            elif "clinic" in raw_kind or "doctors" in raw_kind:
+                kind = "Clinic / doctor"
+            else:
+                kind = "Health facility"
+            km = distance_km((lat, lon), (float(item_lat), float(item_lon)))
+            osm_type = item.get("type", "node")
+            osm_id = item.get("id")
+            found.append({
+                "name": str(name)[:160], "kind_label": kind,
+                "km": round(km, 1), "map_url": f"https://www.openstreetmap.org/{osm_type}/{osm_id}",
+                "address": ", ".join(filter(None, [tags.get("addr:suburb"), tags.get("addr:city"), tags.get("addr:district")]))
+            })
+        found.sort(key=lambda x: x["km"])
+        return jsonify(
+            facilities=found[:30],
+            source="OpenStreetMap community-contributed data",
+            radius_km=20,
+            notice="Map listings may be incomplete, outdated or incorrectly classified. They are not government-verified; call or check with the district health office before travelling."
+        )
 
     @app.post("/api/appointments")
     def book():
