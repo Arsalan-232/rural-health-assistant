@@ -142,7 +142,11 @@ out center tags;"""
             found.append({
                 "name": str(name)[:160], "kind_label": kind,
                 "km": round(km, 1), "map_url": f"https://www.openstreetmap.org/{osm_type}/{osm_id}",
-                "address": ", ".join(filter(None, [tags.get("addr:suburb"), tags.get("addr:city"), tags.get("addr:district")]))
+                "address": ", ".join(filter(None, [tags.get("addr:full"), tags.get("addr:street"), tags.get("addr:suburb"), tags.get("addr:city"), tags.get("addr:district"), tags.get("addr:postcode")])),
+                "phone": tags.get("contact:phone") or tags.get("phone") or tags.get("contact:mobile") or tags.get("mobile"),
+                "website": tags.get("contact:website") or tags.get("website"),
+                "opening_hours": tags.get("opening_hours"),
+                "lat": float(item_lat), "lon": float(item_lon)
             })
         found.sort(key=lambda x: x["km"])
         return jsonify(
