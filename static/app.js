@@ -235,6 +235,22 @@ async function init() {
   state.cfg = await getJSON("/api/config");
   if (!state.cfg.langs[state.lang]) state.lang = "en";
   renderStatic();
+  $("place-search").addEventListener("click", async () => {
+    const query = $("place-query").value.trim();
+    $("place-status").textContent = "Finding that place…";
+    if (query.length < 3) { $("place-status").textContent = "Enter village, district and state (at least 3 characters)."; return; }
+    try {
+      const place = await getJSON("/api/geocode?q=" + encodeURIComponent(query));
+      state.coords = { lat: place.lat, lon: place.lon };
+      $("place-status").textContent = "Showing nearby facilities around: " + place.label;
+      loadFacilities();
+    } catch (err) {
+      $("place-status").textContent = err.body?.error || "Could not find that place. Try adding district and state.";
+    }
+  });
+  $("place-query").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("place-search").click(); }
+  });
   $("gps").addEventListener("click", () => {
     if (!navigator.geolocation) {
       $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "This browser does not support location. Open this page in a modern browser over HTTPS, or use the official directories below." }));
