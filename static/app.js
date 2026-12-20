@@ -132,26 +132,81 @@ function showResult(r) {
   if (r.level === "emergency") box.scrollIntoView({ block: "center" });
 }
 
+let facilityMap = null;
+let facilityLayer = null;
+
+function showFacilityMap(lat, lon, facilities) {
+  const mapBox = $("facility-map");
+  if (!window.L) {
+    mapBox.textContent = "Map could not load. Use the map links in the facility cards.";
+    return;
+  }
+  if (!facilityMap) {
+    facilityMap = L.map(mapBox).setView([lat, lon], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(facilityMap);
+    facilityLayer = L.layerGroup().addTo(facilityMap);
+  } else {
+    facilityLayer.clearLayers();
+    facilityMap.setView([lat, lon], 12);
+    setTimeout(() => facilityMap.invalidateSize(), 100);
+  }
+  L.marker([lat, lon]).addTo(facilityLayer).bindPopup("Your selected location");
+  facilities.forEach((f) => {
+    const popup = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = f.name;
+    popup.append(title, document.createElement("br"));
+    const distance = document.createElement("span");
+    distance.textContent = f.km + " km away";
+    popup.append(distance);
+    if (f.phone) {
+      popup.append(document.createElement("br"));
+      const phone = document.createElement("a");
+      phone.href = "tel:" + f.phone.replace(/[^+\\d]/g, "");
+      phone.textContent = "Call " + f.phone;
+      popup.append(phone);
+    }
+    L.marker([f.lat, f.lon]).addTo(facilityLayer).bindPopup(popup);
+  });
+  if (facilities.length) {
+    const points = [[lat, lon], ...facilities.map(f => [f.lat, f.lon])];
+    facilityMap.fitBounds(points, { padding: [24, 24], maxZoom: 13 });
+  }
+}
+
 async function loadFacilities() {
   const { lat, lon } = state.coords;
-  $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Searching community-mapped facilities within 20 km…" }));
+  $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "Searching nearby hospitals and health facilities…" }));
   try {
     const res = await getJSON(`/api/facilities?lat=${lat}&lon=${lon}&lang=${state.lang}`);
+    showFacilityMap(lat, lon, res.facilities);
     if (!res.facilities.length) {
-      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "No mapped health places were found within 20 km. This does not mean no clinic exists nearby. Check the official directories below or contact your district health office." }));
+      $("facilities").replaceChildren(el("li", { class: "facility-empty", text: "No mapped health facilities were found within 20 km. This does not mean no hospital exists nearby. Try a wider area or use the official directories below." }));
       return;
     }
     $("facilities").replaceChildren(
       el("li", { class: "hint", text: res.notice || "Community-mapped results; verify before travelling." }),
-      ...res.facilities.map((f) => el("li", {},
-        el("div", { class: "k", text: f.kind_label }),
-        el("div", { class: "n", text: f.name }),
-        el("div", { text: `${f.km} ${T("km_away")}${f.address ? " · " + f.address : ""}` }),
-        el("a", { class: "btn", href: f.map_url, target: "_blank", rel: "noopener", text: "View map / details" })
-      ))
+      ...res.facilities.map((f) => {
+        const card = el("li", {},
+          el("div", { class: "k", text: f.kind_label }),
+          el("div", { class: "n", text: f.name }),
+          el("div", { class: "facility-meta", text: `${f.km} ${T("km_away")}${f.address ? " · " + f.address : ""}` })
+        );
+        const contacts = el("div", { class: "facility-contact" });
+        if (f.phone) contacts.append(el("a", { class: "btn", href: "tel:" + f.phone.replace(/[^+\\d]/g, ""), text: "📞 " + f.phone }));
+        else contacts.append(el("span", { class: "facility-meta", text: "No phone number listed in map data" }));
+        if (f.website && /^https?:\\/\\//i.test(f.website)) contacts.append(el("a", { class: "btn", href: f.website, target: "_blank", rel: "noopener", text: "Website" }));
+        if (f.opening_hours) contacts.append(el("div", { class: "facility-meta", text: "Hours listed: " + f.opening_hours }));
+        contacts.append(el("a", { class: "btn", href: f.map_url, target: "_blank", rel: "noopener", text: "Open map" }));
+        card.append(contacts);
+        return card;
+      })
     );
   } catch (err) {
-    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: err.status === 503 ? "The community map service is temporarily unavailable. Please try again later or use the official directories below." : "Could not search nearby facilities. Check your internet connection and try again." }));
+    $("facilities").replaceChildren(el("li", { class: "facility-empty", text: err.status === 503 ? "The nearby map service is temporarily unavailable. Please try again later or use the official directories below." : "Could not search nearby facilities. Check your internet connection and try again." }));
   }
 }
 function setVillage() {
