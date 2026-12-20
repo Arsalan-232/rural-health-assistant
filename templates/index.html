@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gramin Swasthya Sahayak</title>
-<link rel="stylesheet" href="/static/style.css?v=6">
+<link rel="stylesheet" href="/static/style.css?v=7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -41,10 +41,9 @@
   </section>
   <section id="tab-nearby" role="tabpanel" hidden>
     <div class="row">
-      <label class="field inline" id="village-picker"><span id="l-village"></span><select id="village"></select></label>
       <button class="btn" id="gps"></button>
     </div>
-    <p class="hint" id="village-note" hidden>There is no verified village list loaded yet. Nearby search works independently using your device GPS.</p>
+    <p class="hint">Enter your village, district and state in the callback request form. Nearby map search uses your device GPS and does not require a preloaded village list.</p>
   
     <p class="hint">Nearby search uses OpenStreetMap community contributions (not an official government registry). Results can be missing or outdated; confirm with the facility or district health office before travelling. Your location is used only when you tap the button.</p>
     <div id="facility-map" role="region" aria-label="Map of nearby health facilities"></div>
@@ -66,7 +65,7 @@
     <form id="book-form" novalidate>
       <label class="field"><span id="b-name"></span><input name="name" autocomplete="name" maxlength="80"></label>
       <label class="field"><span id="b-phone"></span><input name="phone" inputmode="numeric" autocomplete="tel" maxlength="14"></label>
-      <label class="field" id="b-village-field"><span id="b-village"></span><select name="village" id="b-village-sel"></select></label>
+      <label class="field"><span id="b-village"></span><input name="village" autocomplete="address-level3" maxlength="160" placeholder="Village, district, state" required></label>
       <label class="field"><span id="b-reason"></span><textarea name="reason" rows="3" maxlength="500"></textarea></label>
       <label class="field"><span id="b-slot"></span><select name="slot"><option value="morning"></option><option value="afternoon"></option></select></label>
       <button class="btn primary" type="submit" id="b-submit"></button>
@@ -77,6 +76,6 @@
 </main>
 <footer id="disclaimer"></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/static/app.js?v=6"></script>
+<script src="/static/app.js?v=7"></script>
 </body>
 </html>
