@@ -49,7 +49,9 @@ UI = {
     "slot_morning": {"en": "Morning (9–12)", "hi": "सुबह (9–12)", "ta": "காலை (9–12)", "te": "ఉదయం (9–12)"},
     "slot_afternoon": {"en": "Afternoon (2–5)", "hi": "दोपहर (2–5)", "ta": "மதியம் (2–5)", "te": "మధ్యాహ్నం (2–5)"},
     "submit": {"en": "Request call-back", "hi": "कॉल-बैक का अनुरोध करें", "ta": "அழைப்புக்கு கோரிக்கை", "te": "కాల్-బ్యాక్ అభ్యర్థన"},
-    "booked": {"en": "Request received. A health worker will call you. Reference:", "hi": "अनुरोध मिल गया। स्वास्थ्य कार्यकर्ता आपको कॉल करेंगे। संदर्भ:", "ta": "கோரிக்கை பெறப்பட்டது. சுகாதாரப் பணியாளர் உங்களை அழைப்பார். குறிப்பு எண்:", "te": "అభ్యర్థన అందింది. ఆరోగ్య కార్యకర్త మీకు కాల్ చేస్తారు. రిఫరెన్స్:"},
+    "booked": {"en": "Request saved in this demo only. No health worker is notified. Please contact a verified local clinic directly.", "hi": "यह अनुरोध केवल डेमो में सहेजा गया है। किसी स्वास्थ्यकर्मी को सूचना नहीं भेजी गई। कृपया सत्यापित स्थानीय क्लिनिक से सीधे संपर्क करें।", "ta": "இந்த கோரிக்கை டெமோவில் மட்டும் சேமிக்கப்பட்டது. சுகாதாரப் பணியாளருக்கு அறிவிப்பு அனுப்பப்படவில்லை. சரிபார்க்கப்பட்ட உள்ளூர் மருத்துவமனையை நேரடியாக தொடர்பு கொள்ளுங்கள்.", "te": "ఈ అభ్యర్థన డెమోలో మాత్రమే సేవ్ చేయబడింది. ఆరోగ్య కార్యకర్తకు సమాచారం పంపలేదు. ధృవీకరించిన స్థానిక క్లినిక్‌ను నేరుగా సంప్రదించండి."},
+    "facilities_unavailable": {"en": "No verified health facilities are configured yet. Do not rely on this list for care; contact your local health authority or emergency services.", "hi": "अभी कोई सत्यापित स्वास्थ्य केंद्र दर्ज नहीं है। इलाज के लिए इस सूची पर निर्भर न रहें; स्थानीय स्वास्थ्य प्राधिकरण या आपातकालीन सेवा से संपर्क करें।", "ta": "சரிபார்க்கப்பட்ட சுகாதார நிலையங்கள் இன்னும் சேர்க்கப்படவில்லை. சிகிச்சைக்காக இந்தப் பட்டியலை நம்ப வேண்டாம்; உள்ளூர் சுகாதார அதிகாரி அல்லது அவசர சேவையைத் தொடர்பு கொள்ளுங்கள்.", "te": "ధృవీకరించిన ఆరోగ్య కేంద్రాల వివరాలు ఇంకా నమోదు కాలేదు. చికిత్స కోసం ఈ జాబితాపై ఆధారపడకండి; స్థానిక ఆరోగ్య అధికారిని లేదా అత్యవసర సేవలను సంప్రదించండి."},
+    "village_unavailable": {"en": "No verified villages configured", "hi": "सत्यापित गाँव दर्ज नहीं हैं", "ta": "சரிபார்க்கப்பட்ட கிராமங்கள் சேர்க்கப்படவில்லை", "te": "ధృవీకరించిన గ్రామాలు నమోదు కాలేదు"},
     "form_error": {"en": "Please check the highlighted fields.", "hi": "कृपया चिह्नित जानकारी जांचें।", "ta": "குறிக்கப்பட்ட புலங்களைச் சரிபார்க்கவும்.", "te": "గుర్తించిన వివరాలను తనిఖీ చేయండి."},
 }
 
@@ -154,20 +156,10 @@ EMERGENCY_NUMBERS = [
     {"number": "112", "label": {"en": "All emergencies", "hi": "सभी आपात सेवाएं", "ta": "அனைத்து அவசரங்கள்", "te": "అన్ని అత్యవసరాలు"}},
 ]
 
-# SAMPLE data for a fictional demo block — replace with a real district registry.
-VILLAGES = [
-    {"id": "v1", "name": "Anandpur", "lat": 11.020, "lon": 78.010},
-    {"id": "v2", "name": "Kaveripatti", "lat": 11.075, "lon": 78.060},
-    {"id": "v3", "name": "Mallapuram", "lat": 10.960, "lon": 77.960},
-    {"id": "v4", "name": "Sundarapuram", "lat": 11.110, "lon": 77.940},
-]
-FACILITIES = [
-    {"id": "f1", "kind": "subcentre", "name": "Anandpur Sub-Centre", "lat": 11.022, "lon": 78.012, "beds": 0, "phone": "0000-000001", "hours": "9:00–16:00"},
-    {"id": "f2", "kind": "phc", "name": "Kaveripatti Primary Health Centre", "lat": 11.070, "lon": 78.050, "beds": 6, "phone": "0000-000002", "hours": "8:00–20:00"},
-    {"id": "f3", "kind": "phc", "name": "Mallapuram Primary Health Centre", "lat": 10.955, "lon": 77.970, "beds": 6, "phone": "0000-000003", "hours": "8:00–20:00"},
-    {"id": "f4", "kind": "chc", "name": "Sundarapuram Community Health Centre", "lat": 11.100, "lon": 77.950, "beds": 30, "phone": "0000-000004", "hours": "24 hours"},
-    {"id": "f5", "kind": "district", "name": "District Hospital (Demo)", "lat": 11.000, "lon": 78.100, "beds": 250, "phone": "0000-000005", "hours": "24 hours"},
-]
+# Facility directory intentionally starts empty. Add only verified facilities from an official district registry.
+# Each entry must include a confirmed name, coordinates, phone number, hours and bed count.
+VILLAGES = []
+FACILITIES = []
 KIND_LABEL = {
     "subcentre": {"en": "Sub-Centre", "hi": "उप-केंद्र", "ta": "துணை நிலையம்", "te": "ఉప కేంద్రం"},
     "phc": {"en": "Primary Health Centre", "hi": "प्राथमिक स्वास्थ्य केंद्र", "ta": "ஆரம்ப சுகாதார நிலையம்", "te": "ప్రాథమిక ఆరోగ్య కేంద్రం"},
