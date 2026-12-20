@@ -95,16 +95,30 @@ def create_app(db_path=None):
   nwr(around:20000,{lat},{lon})["healthcare"];
 );
 out center tags;"""
-        req = urllib.request.Request(
+        # Submit Overpass QL as a URL-encoded form field. Try a second public
+        # instance when the primary is busy or unreachable.
+        from urllib.parse import urlencode
+
+        payload = None
+        endpoints = (
             "https://overpass-api.de/api/interpreter",
-            data=query.encode("utf-8"),
-            headers={"Content-Type": "application/x-www-form-urlencoded",
-                     "User-Agent": "GraminSwasthyaSahayak/1.0 (public-interest facility discovery)"}
+            "https://overpass.kumi.systems/api/interpreter",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=25) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, ValueError):
+        for endpoint in endpoints:
+            req = urllib.request.Request(
+                endpoint,
+                data=urlencode({"data": query}).encode("utf-8"),
+                headers={"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                         "User-Agent": "GraminSwasthyaSahayak/1.0 (public-interest facility discovery)"}
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=30) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                break
+            except (urllib.error.URLError, TimeoutError, ValueError):
+                continue
+
+        if payload is None:
             return jsonify(error="Nearby map service is temporarily unavailable",
                            facilities=[], source="OpenStreetMap community map"), 503
 
