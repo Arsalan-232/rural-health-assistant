@@ -74,6 +74,36 @@ def create_app(db_path=None):
         return jsonify(level=res["level"], condition=name, advice=advice, extras=extras,
                        headline=data.UI["level_" + res["level"]][lang])
 
+    @app.get("/api/geocode")
+    def geocode():
+        """Resolve a patient-entered Indian village/town/district to map coordinates."""
+        import json
+        import urllib.parse
+        import urllib.request
+        place = str(request.args.get("q", "")).strip()
+        if not 3 <= len(place) <= 160:
+            return jsonify(error="Enter at least 3 characters for village, district or state."), 400
+        params = urllib.parse.urlencode({
+            "q": place + ", India", "format": "jsonv2", "limit": 1,
+            "addressdetails": 1, "countrycodes": "in"
+        })
+        req = urllib.request.Request(
+            "https://nominatim.openstreetmap.org/search?" + params,
+            headers={"User-Agent": "GraminSwasthyaSahayak/1.0 (rural healthcare location search)",
+                     "Accept-Language": "en"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                results = json.loads(response.read().decode("utf-8"))
+        except Exception:
+            return jsonify(error="Place search is temporarily unavailable. Try GPS or enter a more specific village and district."), 503
+        if not results:
+            return jsonify(error="Place not found. Add the district and state, or use GPS."), 404
+        item = results[0]
+        return jsonify(lat=float(item["lat"]), lon=float(item["lon"]),
+                       label=str(item.get("display_name", place))[:300],
+                       source="OpenStreetMap Nominatim geocoding")
+
     @app.get("/api/facilities")
     def facilities():
         """Find nearby community-mapped health places; these are not government-verified."""
