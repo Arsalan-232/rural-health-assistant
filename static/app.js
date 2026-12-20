@@ -71,6 +71,11 @@ function renderStatic() {
       onclick: (e) => { state.sel.has(s.id) ? state.sel.delete(s.id) : state.sel.add(s.id); e.currentTarget.setAttribute("aria-pressed", String(state.sel.has(s.id))); } })));
 
   renderPhrases(); renderAid(); renderNumbers(); renderVillages();
+  const bookingActive = state.cfg.villages.length > 0;
+  $("booking-disabled").textContent = bookingActive ? "" : T("booking_unavailable");
+  $("book-form").querySelectorAll("input, select, textarea, button").forEach((field) => {
+    field.disabled = !bookingActive;
+  });
   if (state.lastResult) showResult(state.lastResult);
   if (state.coords) loadFacilities();
   if (state.ref) $("book-ok").textContent = T("booked") + " " + state.ref;
