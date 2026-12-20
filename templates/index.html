@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gramin Swasthya Sahayak</title>
-<link rel="stylesheet" href="/static/style.css?v=4">
+<link rel="stylesheet" href="/static/style.css?v=5">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
 <header>
@@ -45,6 +46,7 @@
     </div>
   
     <p class="hint">Nearby search uses OpenStreetMap community contributions (not an official government registry). Results can be missing or outdated; confirm with the facility or district health office before travelling. Your location is used only when you tap the button.</p>
+    <div id="facility-map" role="region" aria-label="Map of nearby health facilities"></div>
     <ul class="cards" id="facilities"><li class="facility-empty">Tap “Use my location” to search within 20 km.</li></ul>
     <h2>Official India-wide health directories</h2>
     <p class="hint">Use these government sources to find public health facilities by state, district and location. Listings and contact details should be checked with the local health department before travel.</p>
@@ -73,6 +75,7 @@
   </section>
 </main>
 <footer id="disclaimer"></footer>
-<script src="/static/app.js?v=4"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>
