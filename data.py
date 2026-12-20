@@ -1,7 +1,8 @@
-"""Static content: languages, UI strings, symptoms, conditions, phrasebook, first aid, facilities.
+"""Static content: languages, UI strings, symptoms, conditions, phrasebook, first aid and facility directory.
 
-All translations are first-pass drafts and should be reviewed by native speakers /
-a clinician before any real-world deployment. Facility data is SAMPLE data.
+Translations are first-pass drafts and should be reviewed by native speakers /
+a clinician before any real-world deployment. The facility directory is intentionally
+empty until records are imported and verified against official government sources.
 """
 
 LANGS = {"en": "English", "hi": "हिन्दी", "ta": "தமிழ்", "te": "తెలుగు"}
