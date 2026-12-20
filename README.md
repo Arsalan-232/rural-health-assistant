@@ -11,7 +11,7 @@ A mobile-first web app that gives rural users health guidance in **English, Hind
 | Book a call | Demo request stored in SQLite with validation; it does **not** notify a health worker or schedule a call. Admin list protected by `ADMIN_TOKEN`. |
 
 ## Nearby facility data
-The `/api/facilities` endpoint queries OpenStreetMap Overpass live using the coordinates explicitly shared by the user through the browser location prompt. Results include map links and approximate straight-line distance; phone numbers, opening hours, beds and service availability are not inferred. Attribution: OpenStreetMap contributors. The map service may be unavailable or rate-limited.
+The `/api/facilities` endpoint queries OpenStreetMap Overpass live using the coordinates explicitly shared by the user through the browser location prompt. Results are plotted on an interactive map and include approximate straight-line distance. Phone numbers, websites, addresses and opening hours are displayed only when those details exist in the community map records; missing details are explicitly identified rather than guessed. Each facility links to its OpenStreetMap record. Attribution: OpenStreetMap contributors. The map service may be unavailable or rate-limited.
 
 ## Run
 ```bash
