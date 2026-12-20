@@ -1,6 +1,6 @@
-# Gramin Swasthya Sahayak — AI-Driven Healthcare Assistance Platform for Rural Communities
+# Gramin Swasthya Sahayak — Multilingual Rural Health Information and Facility Discovery
 
-A mobile-first web app that gives rural users health guidance in **English, Hindi, Tamil and Telugu**.
+A mobile-first web app that gives rural users general health information and facility-discovery tools in **English, Hindi, Tamil and Telugu**. It is not a diagnostic system or a live doctor service.
 
 | Feature | What it does |
 |---|---|
