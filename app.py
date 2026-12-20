@@ -37,7 +37,10 @@ def create_app(db_path=None):
     @app.after_request
     def headers(r):
         r.headers["X-Content-Type-Options"] = "nosniff"
-        r.headers["Cache-Control"] = "no-store" if request.path.startswith("/api/") else "public, max-age=300"
+        if request.path.startswith("/api/") or request.path == "/":
+            r.headers["Cache-Control"] = "no-store"
+        else:
+            r.headers["Cache-Control"] = "public, max-age=300"
         return r
 
     @app.get("/")
