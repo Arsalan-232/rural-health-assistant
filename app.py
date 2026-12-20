@@ -88,7 +88,7 @@ def create_app(db_path=None):
         rows = nearest(lat, lon)
         for r in rows:
             r["kind_label"] = data.KIND_LABEL[r["kind"]][lang]
-        return jsonify(facilities=rows, sample_data=True)
+        return jsonify(facilities=rows, sample_data=False, source="No facility records loaded; use official directories linked in Nearby Care.")
 
     @app.post("/api/appointments")
     def book():
