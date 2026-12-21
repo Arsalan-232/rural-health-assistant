@@ -9,7 +9,7 @@ LANGS = {"en": "English", "hi": "हिन्दी", "ta": "தமிழ்", "
 SPEECH_CODES = {"en": "en-IN", "hi": "hi-IN", "ta": "ta-IN", "te": "te-IN"}
 
 UI = {
-    "app_title": {"en": "Gramin Swasthya Sahayak", "hi": "ग्रामीण स्वास्थ्य सहायक", "ta": "கிராமப்புற சுகாதார உதவியாளர்", "te": "గ్రామీణ ఆరోగ్య సహాయకుడు"},
+    "app_title": {"en": "Rural Health Assistant", "hi": "ग्रामीण स्वास्थ्य सहायक", "ta": "கிராமப்புற சுகாதார உதவியாளர்", "te": "గ్రామీణ ఆరోగ్య సహాయకుడు"},
     "tagline": {"en": "Health guidance in your language", "hi": "आपकी भाषा में स्वास्थ्य मार्गदर्शन", "ta": "உங்கள் மொழியில் சுகாதார வழிகாட்டுதல்", "te": "మీ భాషలో ఆరోగ్య మార్గదర్శకం"},
     "tab_check": {"en": "Check symptoms", "hi": "लक्षण जांचें", "ta": "அறிகுறிகள்", "te": "లక్షణాలు"},
     "tab_talk": {"en": "Medical phrases", "hi": "चिकित्सा संवाद", "ta": "மருத்துவ உரையாடல்", "te": "వైద్య సంభాషణలు"},
