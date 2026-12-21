@@ -159,42 +159,31 @@ def create_app(db_path=None):
             headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             method="POST",
         )
-        last_http_error = None
-        for attempt in range(3):
+        try:
+            # Keep this request below the default Gunicorn worker timeout.
+            # A single bounded request is safer than retries that can kill the worker.
+            with urllib.request.urlopen(req, timeout=18) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            suggestion = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if not suggestion:
+                raise ValueError("empty model response")
+            return jsonify(suggestion=suggestion[:1800], source="Gemini")
+        except urllib.error.HTTPError as e:
             try:
-                with urllib.request.urlopen(req, timeout=18) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-                suggestion = result["candidates"][0]["content"]["parts"][0]["text"].strip()
-                if not suggestion:
-                    raise ValueError("empty model response")
-                return jsonify(suggestion=suggestion[:1800], source="Gemini")
-            except urllib.error.HTTPError as e:
-                last_http_error = e
-                # Retry only transient provider errors, with exponential backoff and jitter.
-                if e.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
-                    break
-                time.sleep((2 ** attempt) + secrets.randbelow(1000) / 1000)
-            except (urllib.error.URLError, TimeoutError) as e:
-                if attempt == 2:
-                    app.logger.warning("Gemini request failed after retries: %s", type(e).__name__)
-                    return jsonify(error="Gemini suggestions are temporarily unavailable. Please follow the symptom-checker guidance."), 503
-                time.sleep((2 ** attempt) + secrets.randbelow(1000) / 1000)
-            except (ValueError, KeyError, IndexError, TypeError) as e:
-                app.logger.warning("Gemini response could not be parsed: %s", type(e).__name__)
-                return jsonify(error="Gemini suggestions are temporarily unavailable. Please follow the symptom-checker guidance."), 503
-
-        if last_http_error is not None:
-            # Log only provider status and a short message; never log the API key or request prompt.
-            try:
-                error_body = json.loads(last_http_error.read().decode("utf-8"))
+                error_body = json.loads(e.read().decode("utf-8"))
                 provider_error = error_body.get("error", {})
                 provider_message = str(provider_error.get("message", "No provider message"))[:240]
                 provider_status = str(provider_error.get("status", "unknown"))[:60]
             except (ValueError, TypeError, AttributeError):
                 provider_message, provider_status = "Non-JSON provider response", "unknown"
-            app.logger.warning("Gemini API HTTP error after retries: http=%s status=%s message=%s",
-                               last_http_error.code, provider_status, provider_message)
-        return jsonify(error="Gemini could not complete the request. Please follow the symptom-checker guidance."), 503
+            app.logger.warning("Gemini API HTTP error: http=%s status=%s message=%s",
+                               e.code, provider_status, provider_message)
+        except (urllib.error.URLError, TimeoutError) as e:
+            app.logger.warning("Gemini request timed out or connection failed: %s", type(e).__name__)
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            app.logger.warning("Gemini response could not be parsed: %s", type(e).__name__)
+
+        return jsonify(error="Gemini is taking too long or is temporarily unavailable. Please follow the symptom-checker guidance."), 503
 
     @app.get("/api/geocode")
     def geocode():
