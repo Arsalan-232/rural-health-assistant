@@ -157,7 +157,20 @@ def create_app(db_path=None):
             if not suggestion:
                 raise ValueError("empty model response")
             return jsonify(suggestion=suggestion[:1800], source="Gemini")
-        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+        except urllib.error.HTTPError as e:
+            # Log only provider status and a short message; never log the API key or request prompt.
+            try:
+                error_body = json.loads(e.read().decode("utf-8"))
+                provider_error = error_body.get("error", {})
+                provider_message = str(provider_error.get("message", "No provider message"))[:240]
+                provider_status = str(provider_error.get("status", "unknown"))[:60]
+            except (ValueError, TypeError, AttributeError):
+                provider_message, provider_status = "Non-JSON provider response", "unknown"
+            app.logger.warning("Gemini API HTTP error: http=%s status=%s message=%s",
+                               e.code, provider_status, provider_message)
+            return jsonify(error="Gemini could not complete the request. Please follow the symptom-checker guidance."), 503
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as e:
+            app.logger.warning("Gemini request failed: %s", type(e).__name__)
             return jsonify(error="Gemini suggestions are temporarily unavailable. Please follow the symptom-checker guidance."), 503
 
     @app.get("/api/geocode")
