@@ -32,6 +32,12 @@
     <button class="btn primary" id="go"></button>
     <p class="error" id="check-error" role="alert"></p>
     <div id="result" class="result" hidden aria-live="polite"></div>
+    <label class="chk ai-consent"><input type="checkbox" id="gemini-consent"> <span id="gemini-consent-label"></span></label>
+    <section id="gemini-result" class="gemini-result" hidden aria-live="polite">
+      <h3 id="gemini-title"></h3>
+      <div id="gemini-text"></div>
+      <p class="hint">AI-generated general information only. It is not a diagnosis or a substitute for a qualified health professional.</p>
+    </section>
   </section>
   <section id="tab-talk" role="tabpanel" hidden>
     <p class="hint" id="phrase-hint"></p>
