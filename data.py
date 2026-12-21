@@ -10,6 +10,10 @@ SPEECH_CODES = {"en": "en-IN", "hi": "hi-IN", "ta": "ta-IN", "te": "te-IN"}
 
 UI = {
     "app_title": {"en": "Rural Health Assistant", "hi": "ग्रामीण स्वास्थ्य सहायक", "ta": "கிராமப்புற சுகாதார உதவியாளர்", "te": "గ్రామీణ ఆరోగ్య సహాయకుడు"},
+    "gemini_consent": {"en": "Get an optional Gemini AI explanation. This shares only your selected symptoms, age group and duration with Google — not your name, phone or location.", "hi": "Gemini AI से वैकल्पिक जानकारी पाएं। इससे केवल चुने गए लक्षण, आयु वर्ग और अवधि Google के साथ साझा होंगे — नाम, फोन या स्थान नहीं।", "ta": "விருப்பமான Gemini AI விளக்கத்தைப் பெறுங்கள். தேர்ந்தெடுத்த அறிகுறிகள், வயது வகை, கால அளவு மட்டுமே Google-உடன் பகிரப்படும் — பெயர், தொலைபேசி அல்லது இருப்பிடம் அல்ல.", "te": "ఐచ్ఛిక Gemini AI వివరణ పొందండి. ఎంచుకున్న లక్షణాలు, వయస్సు వర్గం, వ్యవధి మాత్రమే Googleతో పంచుకుంటారు — పేరు, ఫోన్ లేదా స్థానం కాదు."},
+    "gemini_title": {"en": "Gemini AI general information", "hi": "Gemini AI सामान्य जानकारी", "ta": "Gemini AI பொதுத் தகவல்", "te": "Gemini AI సాధారణ సమాచారం"},
+    "gemini_loading": {"en": "Getting an optional explanation…", "hi": "वैकल्पिक जानकारी प्राप्त हो रही है…", "ta": "விருப்ப விளக்கம் பெறப்படுகிறது…", "te": "ఐచ్ఛిక వివరణ పొందుతోంది…"},
+    "gemini_unavailable": {"en": "AI suggestions are unavailable right now. Please follow the symptom-checker guidance.", "hi": "AI सुझाव अभी उपलब्ध नहीं हैं। कृपया लक्षण जांच की सलाह का पालन करें।", "ta": "AI பரிந்துரைகள் இப்போது கிடைக்கவில்லை. அறிகுறி சரிபார்ப்பு வழிகாட்டுதலைப் பின்பற்றுங்கள்.", "te": "AI సూచనలు ప్రస్తుతం అందుబాటులో లేవు. లక్షణాల తనిఖీ మార్గదర్శకాన్ని అనుసరించండి."},
     "tagline": {"en": "Health guidance in your language", "hi": "आपकी भाषा में स्वास्थ्य मार्गदर्शन", "ta": "உங்கள் மொழியில் சுகாதார வழிகாட்டுதல்", "te": "మీ భాషలో ఆరోగ్య మార్గదర్శకం"},
     "tab_check": {"en": "Check symptoms", "hi": "लक्षण जांचें", "ta": "அறிகுறிகள்", "te": "లక్షణాలు"},
     "tab_talk": {"en": "Medical phrases", "hi": "चिकित्सा संवाद", "ta": "மருத்துவ உரையாடல்", "te": "వైద్య సంభాషణలు"},
