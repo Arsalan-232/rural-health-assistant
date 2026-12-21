@@ -288,7 +288,7 @@ async function init() {
         try {
           const ai = await post("/api/gemini-suggestion", {
             symptoms: requestData.symptoms, age: requestData.age,
-            days: requestData.days, lang: requestData.lang
+            pregnant: requestData.pregnant, days: requestData.days, lang: requestData.lang
           });
           $("gemini-text").textContent = ai.suggestion;
         } catch {
