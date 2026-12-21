@@ -127,12 +127,21 @@ def create_app(db_path=None):
         }
         language_names = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu"}
         prompt = (
-            "You provide brief, cautious public-health education, not medical diagnosis. "
-            "Do not name or guess a disease, prescribe medicines, give dosages, or claim certainty. "
-            "Do not recommend delaying professional care. Respect the stated care level exactly; "
-            "never reduce urgency. Give at most 3 short bullet points: general explanation of the "
-            "symptom pattern without a diagnosis, low-risk supportive steps, and when to contact "
-            "a qualified health worker. If unsure, say so. Use simple language. "
+            "You provide careful, practical public-health education, not medical diagnosis. "
+            "Write a useful explanation of about 150-220 words in simple, accessible language. "
+            "Do not identify, name, or guess a disease; explain only what the selected symptoms "
+            "can generally mean and why symptoms alone cannot establish a cause. Do not prescribe "
+            "medicines, recommend dosages, or claim certainty. Do not recommend delaying professional care. "
+            "Respect the stated care level exactly and never reduce urgency. "
+            "Use these four clearly labelled sections, with 2-3 concise bullet points under each: "
+            "1. Understanding these symptoms: explain the symptom pattern in general terms and mention "
+            "that several causes are possible without listing or guessing diagnoses. "
+            "2. Safe steps for now: give only low-risk supportive measures relevant to the symptoms; "
+            "avoid specific treatment instructions when uncertain. "
+            "3. What to avoid: mention relevant actions that could worsen symptoms or delay care. "
+            "4. When to get help: explain when to contact a qualified health worker and repeat the "
+            "existing care level clearly. Include urgent warning signs only when relevant; never "
+            "contradict the rule-based guidance. If information is insufficient, say so plainly. "
             f"Respond only in {language_names[lang]}.\n"
             f"Age group: {age_names[body.get('age', 'adult')][lang]}. "
             f"Selected symptoms: {', '.join(symptom_names)}. "
@@ -142,7 +151,7 @@ def create_app(db_path=None):
         )
         payload = json.dumps({
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 260},
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 650},
         }).encode("utf-8")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
         req = urllib.request.Request(
