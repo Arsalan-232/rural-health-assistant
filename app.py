@@ -96,7 +96,7 @@ def create_app(db_path=None):
             return jsonify(error="bad lang"), 400
         try:
             res = triage(body.get("symptoms"), body.get("age", "adult"),
-                         False, body.get("days", 1))
+                         bool(body.get("pregnant", False)), body.get("days", 1))
         except ValueError as e:
             return jsonify(error=str(e)), 400
 
