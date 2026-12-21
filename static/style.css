@@ -46,4 +46,9 @@ input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{b
 .aid h3{margin:0 0 4px}.aid ol{margin:6px 0;padding-left:22px}
 footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:.85rem}
 
+.ai-consent{margin-top:18px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);align-items:flex-start}
+.ai-consent input{margin-top:5px;flex:0 0 auto}
+.gemini-result{margin-top:12px;padding:16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:var(--r)}
+.gemini-result h3{margin:0 0 8px;font-size:1.1rem}
+.gemini-result #gemini-text{white-space:pre-wrap;line-height:1.65}
 #facility-map{height:320px;min-height:260px;border:1px solid var(--line);border-radius:14px;margin:14px 0;z-index:0}.facility-contact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.facility-contact a{font-size:.9rem;padding:7px 11px}.facility-meta{font-size:.9rem;color:var(--muted);margin-top:4px}
