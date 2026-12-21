@@ -45,6 +45,8 @@ function renderStatic() {
   $("l-pregnant").textContent = T("pregnant");
   $("l-days").textContent = T("days");
   $("go").textContent = T("get_advice");
+  $("gemini-consent-label").textContent = T("gemini_consent");
+  $("gemini-title").textContent = T("gemini_title");
   $("phrase-hint").textContent = T("phrase_hint");
   $("gps").textContent = "📍 " + T("use_gps");
   $("h-numbers").textContent = T("emergency");
@@ -272,11 +274,32 @@ async function init() {
   });
   $("go").addEventListener("click", async () => {
     $("check-error").textContent = "";
+    $("gemini-result").hidden = true;
+    $("gemini-text").textContent = "";
     if (!state.sel.size) { $("check-error").textContent = T("pick_one"); return; }
+    const requestData = { symptoms: [...state.sel], age: state.age, pregnant: $("pregnant").checked, days: $("days").value || 0, lang: state.lang };
     try {
-      const r = await post("/api/triage", { symptoms: [...state.sel], age: state.age, pregnant: $("pregnant").checked, days: $("days").value || 0, lang: state.lang });
-      state.lastResult = null; showResult(r);
+      const r = await post("/api/triage", requestData);
+      state.lastResult = null;
+      showResult(r);
+      if ($("gemini-consent").checked && r.level !== "emergency") {
+        $("gemini-result").hidden = false;
+        $("gemini-text").textContent = T("gemini_loading");
+        try {
+          const ai = await post("/api/gemini-suggestion", {
+            symptoms: requestData.symptoms, age: requestData.age,
+            days: requestData.days, lang: requestData.lang
+          });
+          $("gemini-text").textContent = ai.suggestion;
+        } catch {
+          $("gemini-text").textContent = T("gemini_unavailable");
+        }
+      }
     } catch { $("check-error").textContent = T("form_error"); }
+  });
+  $("gemini-consent").addEventListener("change", () => {
+    $("gemini-result").hidden = true;
+    $("gemini-text").textContent = "";
   });
   $("book-form").addEventListener("submit", async (e) => {
     e.preventDefault();
