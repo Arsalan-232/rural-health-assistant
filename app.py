@@ -5,6 +5,10 @@ import secrets
 import sqlite3
 import threading
 import time
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from flask import Flask, jsonify, render_template, request, g, abort
 
 import data
@@ -82,6 +86,79 @@ def create_app(db_path=None):
         extras = [data.UI["extra_" + r][lang] for r in res["reasons"]]
         return jsonify(level=res["level"], condition=name, advice=advice, extras=extras,
                        headline=data.UI["level_" + res["level"]][lang])
+
+    @app.post("/api/gemini-suggestion")
+    def gemini_suggestion():
+        """Optional, consent-based general information; deterministic triage remains authoritative."""
+        body = request.get_json(silent=True) or {}
+        lang = body.get("lang", "en")
+        if lang not in data.LANGS:
+            return jsonify(error="bad lang"), 400
+        try:
+            res = triage(body.get("symptoms"), body.get("age", "adult"),
+                         False, body.get("days", 1))
+        except ValueError as e:
+            return jsonify(error=str(e)), 400
+
+        # Never send red-flag cases to the generative model.
+        if res["level"] == "emergency":
+            return jsonify(error="Emergency guidance must be followed; AI suggestions are disabled."), 409
+
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            return jsonify(error="AI suggestions are not configured. Follow the symptom-checker guidance."), 503
+
+        model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", model):
+            return jsonify(error="AI suggestions are temporarily unavailable."), 503
+
+        selected = {s["id"]: s["t"][lang] for s in data.SYMPTOMS}
+        symptom_names = [selected[s] for s in body["symptoms"]]
+        age_names = {
+            "infant": {"en": "baby under 2", "hi": "2 साल से कम का शिशु", "ta": "2 வயதுக்குக் குறைவான குழந்தை", "te": "2 ఏళ్లలోపు శిశువు"},
+            "child": {"en": "child aged 2–12", "hi": "2–12 साल का बच्चा", "ta": "2–12 வயது குழந்தை", "te": "2–12 ఏళ్ల పిల్లవాడు"},
+            "adult": {"en": "adult", "hi": "वयस्क", "ta": "வயது வந்தவர்", "te": "పెద్దవారు"},
+            "elder": {"en": "older adult aged 60+", "hi": "60 वर्ष से अधिक आयु का व्यक्ति", "ta": "60 வயதுக்கு மேற்பட்டவர்", "te": "60 ఏళ్లు పైబడిన వ్యక్తి"},
+        }
+        level_names = {
+            "self_care": "general care and monitoring",
+            "clinic": "contact a health worker for a check-up",
+            "urgent": "seek care at a health centre today",
+        }
+        language_names = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu"}
+        prompt = (
+            "You provide brief, cautious public-health education, not medical diagnosis. "
+            "Do not name or guess a disease, prescribe medicines, give dosages, or claim certainty. "
+            "Do not recommend delaying professional care. Respect the stated care level exactly; "
+            "never reduce urgency. Give at most 3 short bullet points: general explanation of the "
+            "symptom pattern without a diagnosis, low-risk supportive steps, and when to contact "
+            "a qualified health worker. If unsure, say so. Use simple language. "
+            f"Respond only in {language_names[lang]}.\n"
+            f"Age group: {age_names[body.get('age', 'adult')][lang]}. "
+            f"Selected symptoms: {', '.join(symptom_names)}. "
+            f"Duration in days: {max(0, min(int(body.get('days', 1)), 365))}. "
+            f"Existing rule-based care level: {level_names[res['level']]}. "
+            "This is general information only and must not replace a clinician."
+        )
+        payload = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 260},
+        }).encode("utf-8")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
+        req = urllib.request.Request(
+            url, data=payload,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=18) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            suggestion = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if not suggestion:
+                raise ValueError("empty model response")
+            return jsonify(suggestion=suggestion[:1800], source="Gemini")
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+            return jsonify(error="Gemini suggestions are temporarily unavailable. Please follow the symptom-checker guidance."), 503
 
     @app.get("/api/geocode")
     def geocode():
