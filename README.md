@@ -4,11 +4,15 @@ A mobile-first web app that gives rural users general health information and fac
 
 | Feature | What it does |
 |---|---|
-| Symptom checker | Rule-based triage (self-care / see health worker / go today / **emergency**) using symptoms, age group, pregnancy and duration. Red-flag symptoms always escalate to "Call 108". |
+| Symptom checker | Rule-based triage (self-care / see health worker / go today / **emergency**) using symptoms, age group, pregnancy and duration. Red-flag symptoms always escalate to "Call 108". Users may separately opt in to a Gemini-generated general explanation; it never changes the rule-based urgency. |
 | Talk to doctor | Medical phrasebook between any two supported languages, with read-aloud (browser speech synthesis). |
 | Nearby care | GPS-based or patient-entered village/town/district search for nearby health places within 20 km using OpenStreetMap community contributions. These are not government-verified; users are told to confirm details before travelling. Links to official national hospital and doctor-registration portals are provided for independent verification. |
 | First aid | ORS, burns, snakebite — step-by-step, read-aloud. |
 | Book a call | Demo request stored in SQLite with validation; it does **not** notify a health worker or schedule a call. Admin list protected by `ADMIN_TOKEN`. |
+
+## Optional Gemini suggestions
+
+Set `GEMINI_API_KEY` as a server-side environment variable (for example, in the hosting provider's environment settings). Optionally set `GEMINI_MODEL`; the default is `gemini-3.8-flash`. Never put the API key in frontend JavaScript or commit it to GitHub. The optional AI explanation is requested only after the user checks the consent box. The request sends selected symptom categories, broad age group and duration to Google; it does not send a name, phone number, pregnancy status or location. Emergency cases never call Gemini. If Gemini is unavailable, the original rule-based result remains visible. Review Google's current API availability, quotas and terms before deployment.
 
 ## Nearby facility data
 The `/api/geocode` endpoint resolves a manually entered Indian place through OpenStreetMap Nominatim; GPS is also supported. The `/api/facilities` endpoint queries OpenStreetMap Overpass using the selected coordinates. Place lookups are cached and throttled to respect the public geocoding service. Facility responses are cached briefly to reduce repeated requests. Results are plotted on an interactive map and include approximate straight-line distance. Phone numbers, websites, addresses and opening hours are displayed only when those details exist in the community map records; missing details are explicitly identified rather than guessed. Each facility links to its OpenStreetMap record. Attribution: OpenStreetMap contributors. The map service may be unavailable or rate-limited.
