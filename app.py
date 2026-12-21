@@ -160,8 +160,9 @@ def create_app(db_path=None):
             method="POST",
         )
         # Two short attempts fit within Render/Gunicorn's usual worker window.
-        # Retry only transient transport/provider failures; never retry auth or bad-request errors.
-        retryable_http_statuses = {408, 429, 500, 502, 503, 504}
+        # Do not retry 429: quota/rate-limit rejection will not improve with an immediate repeat.
+        # Retry only transient transport/provider failures.
+        retryable_http_statuses = {408, 500, 502, 503, 504}
         last_failure = "unknown"
         for attempt in range(2):
             started = time.monotonic()
