@@ -34,6 +34,22 @@ def test_triage_escalates_red_flag(client):
     assert response.json["level"] == "emergency"
 
 
+def test_gemini_endpoint_never_calls_model_for_emergency(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    response = client.post("/api/gemini-suggestion", json={
+        "symptoms": ["breathless"], "age": "adult", "days": 1, "lang": "en"
+    })
+    assert response.status_code == 409
+
+
+def test_gemini_endpoint_requires_server_api_key_for_non_emergency(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    response = client.post("/api/gemini-suggestion", json={
+        "symptoms": ["fever"], "age": "adult", "days": 1, "lang": "en"
+    })
+    assert response.status_code == 503
+
+
 @pytest.mark.parametrize("query", ["", "ab", "x" * 161])
 def test_geocode_rejects_invalid_query_without_network(client, query):
     response = client.get("/api/geocode", query_string={"q": query})
