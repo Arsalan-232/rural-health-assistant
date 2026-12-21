@@ -159,31 +159,51 @@ def create_app(db_path=None):
             headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             method="POST",
         )
-        try:
-            # Keep this request below the default Gunicorn worker timeout.
-            # A single bounded request is safer than retries that can kill the worker.
-            with urllib.request.urlopen(req, timeout=18) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            suggestion = result["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if not suggestion:
-                raise ValueError("empty model response")
-            return jsonify(suggestion=suggestion[:1800], source="Gemini")
-        except urllib.error.HTTPError as e:
+        # Two short attempts fit within Render/Gunicorn's usual worker window.
+        # Retry only transient transport/provider failures; never retry auth or bad-request errors.
+        retryable_http_statuses = {408, 429, 500, 502, 503, 504}
+        last_failure = "unknown"
+        for attempt in range(2):
+            started = time.monotonic()
             try:
-                error_body = json.loads(e.read().decode("utf-8"))
-                provider_error = error_body.get("error", {})
-                provider_message = str(provider_error.get("message", "No provider message"))[:240]
-                provider_status = str(provider_error.get("status", "unknown"))[:60]
-            except (ValueError, TypeError, AttributeError):
-                provider_message, provider_status = "Non-JSON provider response", "unknown"
-            app.logger.warning("Gemini API HTTP error: http=%s status=%s message=%s",
-                               e.code, provider_status, provider_message)
-        except (urllib.error.URLError, TimeoutError) as e:
-            app.logger.warning("Gemini request timed out or connection failed: %s", type(e).__name__)
-        except (ValueError, KeyError, IndexError, TypeError) as e:
-            app.logger.warning("Gemini response could not be parsed: %s", type(e).__name__)
+                with urllib.request.urlopen(req, timeout=11) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                suggestion = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if not suggestion:
+                    raise ValueError("empty model response")
+                app.logger.info("Gemini suggestion completed in %.2fs (attempt %s)",
+                                time.monotonic() - started, attempt + 1)
+                return jsonify(suggestion=suggestion[:1800], source="Gemini")
+            except urllib.error.HTTPError as e:
+                try:
+                    error_body = json.loads(e.read().decode("utf-8"))
+                    provider_error = error_body.get("error", {})
+                    provider_message = str(provider_error.get("message", "No provider message"))[:240]
+                    provider_status = str(provider_error.get("status", "unknown"))[:60]
+                except (ValueError, TypeError, AttributeError):
+                    provider_message, provider_status = "Non-JSON provider response", "unknown"
+                last_failure = f"HTTP {e.code} ({provider_status})"
+                app.logger.warning("Gemini API HTTP error: http=%s status=%s message=%s attempt=%s elapsed=%.2fs",
+                                   e.code, provider_status, provider_message, attempt + 1,
+                                   time.monotonic() - started)
+                if e.code not in retryable_http_statuses or attempt == 1:
+                    break
+            except (urllib.error.URLError, TimeoutError) as e:
+                last_failure = type(e).__name__
+                app.logger.warning("Gemini connection/timeout failure: %s attempt=%s elapsed=%.2fs",
+                                   last_failure, attempt + 1, time.monotonic() - started)
+                if attempt == 1:
+                    break
+            except (ValueError, KeyError, IndexError, TypeError) as e:
+                app.logger.warning("Gemini response could not be parsed: %s", type(e).__name__)
+                last_failure = type(e).__name__
+                break
 
-        return jsonify(error="Gemini is taking too long or is temporarily unavailable. Please follow the symptom-checker guidance."), 503
+            # Small bounded backoff: no long sleep and no unbounded retry loop.
+            time.sleep(0.8)
+
+        app.logger.warning("Gemini suggestion unavailable after bounded attempts: %s", last_failure)
+        return jsonify(error="Gemini is temporarily slow or unavailable. Please try again shortly; follow the symptom-checker guidance in the meantime."), 503
 
     @app.get("/api/geocode")
     def geocode():
